@@ -8,6 +8,32 @@ const PORT = process.env.PORT || 3000;
 app.use(cors());
 app.use(express.json());
 
+// Authorization middleware
+const requireAuth = (req, res, next) => {
+  const authHeader = req.headers.authorization;
+
+  if (!authHeader) {
+    return res.status(401).json({
+      success: false,
+      message: "Authorization header is required",
+    });
+  }
+
+  // Check for Bearer token format or direct token
+  const token = authHeader.startsWith("Bearer ")
+    ? authHeader.substring(7)
+    : authHeader;
+
+  if (token !== "12345") {
+    return res.status(401).json({
+      success: false,
+      message: "Invalid authorization token",
+    });
+  }
+
+  next();
+};
+
 // In-memory storage for tasks
 let tasks = [
   {
@@ -33,7 +59,7 @@ const findTaskById = (id) => tasks.find((task) => task.id === parseInt(id));
 // Routes
 
 // GET /tasks - Get all tasks
-app.get("/tasks", (req, res) => {
+app.get("/tasks", requireAuth, (req, res) => {
   res.json({
     success: true,
     data: tasks,
@@ -42,7 +68,7 @@ app.get("/tasks", (req, res) => {
 });
 
 // GET /tasks/:id - Get a specific task
-app.get("/tasks/:id", (req, res) => {
+app.get("/tasks/:id", requireAuth, (req, res) => {
   const task = findTaskById(req.params.id);
 
   if (!task) {
@@ -59,7 +85,7 @@ app.get("/tasks/:id", (req, res) => {
 });
 
 // POST /tasks - Create a new task
-app.post("/tasks", (req, res) => {
+app.post("/tasks", requireAuth, (req, res) => {
   const { title, description } = req.body;
 
   if (!title) {
@@ -87,7 +113,7 @@ app.post("/tasks", (req, res) => {
 });
 
 // PUT /tasks/:id - Update a task
-app.put("/tasks/:id", (req, res) => {
+app.put("/tasks/:id", requireAuth, (req, res) => {
   const task = findTaskById(req.params.id);
 
   if (!task) {
@@ -113,7 +139,7 @@ app.put("/tasks/:id", (req, res) => {
 });
 
 // DELETE /tasks/:id - Delete a task
-app.delete("/tasks/:id", (req, res) => {
+app.delete("/tasks/:id", requireAuth, (req, res) => {
   const taskIndex = tasks.findIndex(
     (task) => task.id === parseInt(req.params.id)
   );
